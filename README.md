@@ -156,6 +156,36 @@ location ^~ /uploads/ {
 }
 ```
 
+#### PHP limits for large images
+
+Image uploads are capped in `core/config.php` (override any of them in
+`core/config.local.php`):
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `MAX_UPLOAD_BYTES` | 30 MB | Largest accepted image file |
+| `MAX_IMAGE_DIMENSION` | 5000 px | Maximum length of the longest side |
+| `MAX_IMAGE_PIXELS` | 25 MP | Maximum pixel count (5000 × 5000) |
+| `MAX_UPLOAD_BATCH_BYTES` | 60 MB | Total size of one multi-file gallery upload request |
+
+Because every accepted image is decoded, resized and re-encoded (which is what
+strips its EXIF/metadata), PHP itself must allow the work:
+
+```ini
+upload_max_filesize = 32M   ; 30 MB images
+post_max_size       = 96M   ; one upload batch (raise to 512M if you use the file share)
+memory_limit        = 512M  ; a 25 MP image needs ~140 MB of GD memory
+max_execution_time  = 120
+max_input_time      = 120
+```
+
+`upload_max_filesize` and `post_max_size` are `PHP_INI_PERDIR` and cannot be
+raised at runtime from application code, so set them in `php.ini` (or the
+php-fpm pool / a `.user.ini`). For image-processing requests the application
+raises `memory_limit` to `IMAGE_MEMORY_LIMIT` (512 MB) itself, and if the host
+forbids that it refuses oversized images with a clear message instead of dying
+with an out-of-memory error.
+
 ## File Structure
 
 ```

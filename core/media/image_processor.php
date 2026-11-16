@@ -28,6 +28,8 @@ declare(strict_types=1);
  */
 function process_image_upload(array $file, int $userId, int $albumId = 0, bool $isAiGenerated = false): array
 {
+    image_prepare_limits();
+
     // Basic validation
     if ($file['error'] !== UPLOAD_ERR_OK) {
         return ['ok' => false, 'error' => upload_error_message($file['error']), 'media_id' => 0];
@@ -151,6 +153,53 @@ function process_image_upload(array $file, int $userId, int $albumId = 0, bool $
 }
 
 /**
+ * Raise PHP's memory and execution-time limits for image decoding/resizing.
+ *
+ * Limits are only ever raised: a host that already allows more is left
+ * untouched, and an unlimited memory_limit (-1) is respected.  If the host
+ * disables ini_set(), image_check_memory() still refuses images that would
+ * exhaust the configured limit instead of letting PHP die with an OOM.
+ */
+function image_prepare_limits(): void
+{
+    $target  = (string) IMAGE_MEMORY_LIMIT;
+    $current = image_ini_bytes((string) ini_get('memory_limit'));
+
+    if ($current !== -1 && image_ini_bytes($target) > $current) {
+        @ini_set('memory_limit', $target);
+    }
+
+    $seconds = (int) IMAGE_TIME_LIMIT;
+    $max     = (int) ini_get('max_execution_time');
+    if ($seconds > 0 && ($max === 0 || $seconds > $max)) {
+        @set_time_limit($seconds);
+    }
+}
+
+/**
+ * Convert a php.ini shorthand size ("512M", "1G", "262144") to bytes.
+ *
+ * @return int  Byte value, or -1 for "no limit" / unparseable values
+ */
+function image_ini_bytes(string $value): int
+{
+    $value = trim($value);
+    if ($value === '' || $value === '-1') {
+        return -1;
+    }
+
+    $unit  = strtolower($value[strlen($value) - 1]);
+    $bytes = (float) $value;
+
+    return (int) ($bytes * match ($unit) {
+        'g'     => 1024 ** 3,
+        'm'     => 1024 ** 2,
+        'k'     => 1024,
+        default => 1,
+    });
+}
+
+/**
  * Check whether loading an image into GD would exceed available memory.
  *
  * @return array{ok: bool, error: string, width: int, height: int}
@@ -166,6 +215,16 @@ function image_check_memory(string $path): array
     $height  = (int) $info[1];
     $pixels  = $width * $height;
 
+    $longSide = max($width, $height);
+    if ($longSide > MAX_IMAGE_DIMENSION) {
+        return [
+            'ok'    => false,
+            'error' => 'Image is too large (' . $width . '×' . $height . '). Maximum ' . MAX_IMAGE_DIMENSION . ' px on the longest side.',
+            'width'  => $width,
+            'height' => $height,
+        ];
+    }
+
     if ($pixels > MAX_IMAGE_PIXELS) {
         return [
             'ok'    => false,
@@ -175,20 +234,13 @@ function image_check_memory(string $path): array
         ];
     }
 
-    // GD needs 4 bytes/pixel (RGBA). Multiply ×2 to account for the source canvas
-    // plus one resized copy existing simultaneously, then ×1.75 safety margin for
-    // PHP overhead and GD internal structures.
-    $required = (int)($width * $height * 4 * 2 * 1.75);
+    // GD keeps the decoded image at 4 bytes/pixel.  Budget for the source bitmap,
+    // one resized canvas, and a second full-size copy when a CMYK JPEG is
+    // converted through Imagick, plus PHP/GD overhead.
+    $required = (int)($pixels * 4 * 3) + 32 * 1024 * 1024;
 
-    $limitRaw = trim(ini_get('memory_limit'));
-    if ($limitRaw !== '-1') {
-        $unit  = strtolower($limitRaw[-1]);
-        $limit = (int)$limitRaw * match($unit) {
-            'g'     => 1024 ** 3,
-            'm'     => 1024 ** 2,
-            'k'     => 1024,
-            default => 1,
-        };
+    $limit = image_ini_bytes((string) ini_get('memory_limit'));
+    if ($limit > 0) {
         $available = $limit - memory_get_usage(true);
         if ($required > $available) {
             return [
@@ -322,6 +374,8 @@ function image_resize_and_save(\GdImage $gd, int $origW, int $origH, string $des
  */
 function process_avatar_upload(array $file, int $userId, array $crop = []): array
 {
+    image_prepare_limits();
+
     if ($file['error'] !== UPLOAD_ERR_OK) {
         return ['ok' => false, 'error' => upload_error_message($file['error']), 'paths' => []];
     }
@@ -440,6 +494,8 @@ function process_avatar_upload(array $file, int $userId, array $crop = []): arra
  */
 function process_cover_crop(array $media, array $crop): array
 {
+    image_prepare_limits();
+
     // For videos, use the generated thumbnail as the cover source image
     if (($media['type'] ?? '') === 'video') {
         $srcPath = $media['thumbnail_path'] ?? '';

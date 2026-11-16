@@ -701,7 +701,8 @@ include SITE_ROOT . '/includes/header.php';
             </div>
             <div class="dropzone-previews" id="dropzone-previews"></div>
             <form method="POST" enctype="multipart/form-data" id="gallery-upload-form"
-                  data-batch-size="<?= MAX_UPLOAD_FILES ?>">
+                  data-batch-size="<?= MAX_UPLOAD_FILES ?>"
+                  data-batch-bytes="<?= MAX_UPLOAD_BATCH_BYTES ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="upload_media">
                 <input type="hidden" name="album_id" value="<?= $albumId ?>">

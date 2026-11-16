@@ -42,8 +42,12 @@ if (!defined('PLUGINS_DIR')) define('PLUGINS_DIR', SITE_ROOT . '/plugins');
 if (!defined('ASSETS_URL'))  define('ASSETS_URL',  SITE_URL  . '/assets');
 
 // ── Upload limits ───────────────────────────────────────────────────────────
-if (!defined('MAX_IMAGE_PIXELS'))   define('MAX_IMAGE_PIXELS',   25000000);          // ~25 MP (safe for 128 MB memory_limit)
-if (!defined('MAX_UPLOAD_BYTES'))   define('MAX_UPLOAD_BYTES',   10 * 1024 * 1024);  // 10 MB images
+if (!defined('MAX_IMAGE_DIMENSION')) define('MAX_IMAGE_DIMENSION', 5000);            // px on the longest side
+if (!defined('MAX_IMAGE_PIXELS'))   define('MAX_IMAGE_PIXELS',   25000000);          // ~25 MP = 5000×5000 worst case
+if (!defined('MAX_UPLOAD_BYTES'))   define('MAX_UPLOAD_BYTES',   30 * 1024 * 1024);  // 30 MB images
+if (!defined('MAX_UPLOAD_BATCH_BYTES')) define('MAX_UPLOAD_BATCH_BYTES', 60 * 1024 * 1024); // per-request upload budget
+if (!defined('IMAGE_MEMORY_LIMIT')) define('IMAGE_MEMORY_LIMIT', '512M');            // memory_limit for image processing (raise only)
+if (!defined('IMAGE_TIME_LIMIT'))   define('IMAGE_TIME_LIMIT',   120);              // max_execution_time for image processing (seconds)
 if (!defined('MAX_VIDEO_BYTES'))    define('MAX_VIDEO_BYTES',    250 * 1024 * 1024);  // 250 MB videos
 if (!defined('MAX_VIDEO_DURATION')) define('MAX_VIDEO_DURATION', 5400);               // 1:30:00 (5400 seconds)
 if (!defined('MAX_UPLOAD_FILES'))   define('MAX_UPLOAD_FILES',   20);                // files per request (PHP max_file_uploads)

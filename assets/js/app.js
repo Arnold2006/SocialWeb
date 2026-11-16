@@ -1277,10 +1277,29 @@ if (avatarInput && cropContainer && cropCanvas) {
         if (selectedFiles.length === 0) return;
 
         const BATCH_SIZE   = parseInt(uploadForm.dataset.batchSize || '20', 10);
+        const BATCH_BYTES  = parseInt(uploadForm.dataset.batchBytes || '0', 10);
         const batches      = [];
-        for (let i = 0; i < selectedFiles.length; i += BATCH_SIZE) {
-            batches.push(selectedFiles.slice(i, i + BATCH_SIZE));
-        }
+        let batch          = [];
+        let batchBytes     = 0;
+
+        // Split into requests bounded by file count (PHP max_file_uploads) and,
+        // when configured, by total bytes so post_max_size is never exceeded.
+        // A file always starts its own batch even if it alone exceeds the byte
+        // budget (videos can be up to 250 MB).
+        selectedFiles.forEach((file) => {
+            const tooManyFiles = batch.length >= BATCH_SIZE;
+            const tooManyBytes = BATCH_BYTES > 0
+                && batch.length > 0
+                && (batchBytes + file.size) > BATCH_BYTES;
+            if (tooManyFiles || tooManyBytes) {
+                batches.push(batch);
+                batch      = [];
+                batchBytes = 0;
+            }
+            batch.push(file);
+            batchBytes += file.size;
+        });
+        if (batch.length > 0) batches.push(batch);
 
         const totalFiles   = selectedFiles.length;
         const totalBatches = batches.length;

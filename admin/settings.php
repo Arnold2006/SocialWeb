@@ -34,17 +34,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $file = $_FILES['banner'];
 
-            // Validate size (max 10 MB)
-            $maxBytes = 10 * 1024 * 1024;
+            // Validate size (same ceiling as gallery/wall images)
+            $maxBytes = MAX_UPLOAD_BYTES;
             if ($file['size'] > $maxBytes) {
-                $error = 'File too large. Maximum banner size is 10 MB.';
+                $error = 'File too large. Maximum banner size is ' . (int)($maxBytes / 1024 / 1024) . ' MB.';
             } else {
                 // Validate MIME type via finfo (do not trust browser-supplied type)
                 $finfo    = new finfo(FILEINFO_MIME_TYPE);
                 $mimeType = $finfo->file($file['tmp_name']);
 
+                // Refuse images whose dimensions would exhaust memory before decoding
+                image_prepare_limits();
+                $memCheck = image_check_memory($file['tmp_name']);
+
                 if (!in_array($mimeType, ['image/jpeg', 'image/pjpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
                     $error = 'Invalid file type. Allowed types: JPEG, PNG, GIF, WebP.';
+                } elseif (!$memCheck['ok']) {
+                    $error = $memCheck['error'];
                 } else {
                     // Load via GD to strip EXIF metadata and re-encode
                     $src = image_create_from_upload($file['tmp_name'], $mimeType);
@@ -547,7 +553,7 @@ include SITE_ROOT . '/includes/header.php';
                 The banner image is displayed right below the navigation across all pages.
                 <br>
                 <strong>Target size:</strong> 1400 × 250 px &nbsp;|&nbsp;
-                <strong>Max file size:</strong> 10 MB &nbsp;|&nbsp;
+                <strong>Max file size:</strong> <?= (int)(MAX_UPLOAD_BYTES / 1024 / 1024) ?> MB &nbsp;|&nbsp;
                 <strong>Formats:</strong> JPEG, PNG, GIF, WebP
                 <br>
                 Select a crop area after choosing a file — the image will be saved at exactly 1400 × 250 px.
