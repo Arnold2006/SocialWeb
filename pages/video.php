@@ -64,7 +64,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($_FILES['video']) || $_FILES['video']['error'] === UPLOAD_ERR_NO_FILE) {
             flash_set('error', 'No video file selected.');
         } else {
-            $res = process_video_upload($_FILES['video'], (int) $currentUser['id'], $albumId);
+            $res = process_video_upload(
+                $_FILES['video'],
+                (int) $currentUser['id'],
+                $albumId,
+                (string)($_POST['video_thumbnail'] ?? '')
+            );
             if ($res['ok']) {
                 if ($description !== '' && $res['media_id'] > 0) {
                     db_exec(
@@ -167,6 +172,8 @@ include SITE_ROOT . '/includes/header.php';
             </label>
             <input type="file" id="video-file" name="video"
                    accept="video/mp4,video/webm,video/ogg" required>
+            <!-- Frame captured in the browser from the selected video -->
+            <input type="hidden" id="video-thumb-data" name="video_thumbnail" value="">
         </div>
         <div class="form-group">
             <label for="video-desc">Description
@@ -188,9 +195,13 @@ include SITE_ROOT . '/includes/header.php';
 <div class="video-grid">
     <?php foreach ($videos as $v): ?>
     <?php
-        $thumbUrl = !empty($v['thumbnail_path'])
+        $thumbUrl      = !empty($v['thumbnail_path'])
             ? e(get_media_url($v, 'thumbnail'))
             : e(SITE_URL . '/assets/images/placeholder.svg');
+        $thumbFallback = empty($v['thumbnail_path'])
+            ? ' data-video-thumb-src="' . e(get_media_url($v, 'original')) . '"'
+              . ' data-video-media-id="' . (int)$v['id'] . '"'
+            : '';
         $playUrl  = e(SITE_URL . '/pages/video_play.php?id=' . (int)$v['id']);
         $duration = $v['duration'] ? (int)$v['duration'] : null;
         $durationStr = '';
@@ -202,7 +213,7 @@ include SITE_ROOT . '/includes/header.php';
     ?>
     <div class="video-card">
         <a href="<?= $playUrl ?>" class="video-card-thumb">
-            <img src="<?= $thumbUrl ?>" alt="" loading="lazy">
+            <img src="<?= $thumbUrl ?>"<?= $thumbFallback ?> alt="" loading="lazy">
             <span class="video-play-icon" aria-hidden="true">&#9654;</span>
             <?php if ($durationStr): ?>
             <span class="video-duration"><?= e($durationStr) ?></span>

@@ -79,7 +79,7 @@ if (!empty($_FILES['media']['name'])) {
 
         $result = $isImage
             ? process_image_upload($file, (int)$user['id'], $wallAlbumId, $isAiGenerated)
-            : process_video_upload($file, (int)$user['id'], $wallAlbumId);
+            : process_video_upload($file, (int)$user['id'], $wallAlbumId, (string)($_POST['video_thumbnail'] ?? ''));
 
         if ($result['ok']) {
             $mediaId = $result['media_id'];

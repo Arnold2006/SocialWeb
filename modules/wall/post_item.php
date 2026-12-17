@@ -140,8 +140,12 @@ $moreComments = (int)$post['comment_count'] > 3;
                 $vThumbUrl = !empty($previewItem['thumbnail_path'])
                     ? e(get_media_url($previewItem, 'thumbnail'))
                     : e(SITE_URL . '/assets/images/placeholder.svg');
+                $vThumbFallback = empty($previewItem['thumbnail_path'])
+                    ? ' data-video-thumb-src="' . e(get_media_url($previewItem, 'original')) . '"'
+                      . ' data-video-media-id="' . (int)$previewItem['id'] . '"'
+                    : '';
                 ?>
-                <img src="<?= $vThumbUrl ?>"
+                <img src="<?= $vThumbUrl ?>"<?= $vThumbFallback ?>
                      alt="Video"
                      class="album-thumb"
                      width="70" height="70"

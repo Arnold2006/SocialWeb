@@ -125,7 +125,7 @@ include SITE_ROOT . '/includes/header.php';
     <!-- ── Video player ──────────────────────────────────────────── -->
     <div class="video-player-box">
         <video controls preload="metadata"
-               poster="<?= e($thumbUrl) ?>"
+               <?php if (!empty($video['thumbnail_path'])): ?>poster="<?= e($thumbUrl) ?>"<?php endif; ?>
                class="video-player">
             <source src="<?= e($videoUrl) ?>" type="<?= e($video['mime_type'] ?? 'video/mp4') ?>">
             Your browser does not support the video element.

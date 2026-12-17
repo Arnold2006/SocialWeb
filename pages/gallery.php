@@ -221,7 +221,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isOwn) {
                         if (in_array($mimeType, ALLOWED_IMAGE_TYPES, true)) {
                             $res = process_image_upload($file, (int)$currentUser['id'], $aId, $isAiGenerated);
                         } elseif (in_array($mimeType, ALLOWED_VIDEO_TYPES, true)) {
-                            $res = process_video_upload($file, (int)$currentUser['id'], $aId);
+                            $res = process_video_upload($file, (int)$currentUser['id'], $aId, (string)($_POST['video_thumb_' . $i] ?? ''));
                         } else {
                             $res = ['ok' => false, 'error' => 'Unsupported file type.'];
                         }

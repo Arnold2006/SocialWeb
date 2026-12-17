@@ -52,6 +52,8 @@ include SITE_ROOT . '/includes/header.php';
                     </label>
                     <input type="file" id="post-image" name="media"
                            accept="image/*,video/mp4,video/webm" class="sr-only">
+                    <!-- Frame captured in the browser from the selected video -->
+                    <input type="hidden" id="post-thumb-data" name="video_thumbnail" value="">
                     <div id="image-preview" class="image-preview"></div>
                     <label class="ai-generated-checkbox" id="wall-ai-generated-label" style="display:none">
                         <input type="checkbox" name="is_ai_generated" value="1" id="wall-ai-generated-input">

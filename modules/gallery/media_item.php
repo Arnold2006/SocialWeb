@@ -46,6 +46,10 @@ declare(strict_types=1);
             ? e(get_media_url($media, 'thumbnail'))
             : e(SITE_URL . '/assets/images/placeholder.svg');
         $videoSrc = e(get_media_url($media, 'original'));
+        $videoThumbFallback = empty($media['thumbnail_path'])
+            ? ' data-video-thumb-src="' . $videoSrc . '"'
+              . ' data-video-media-id="' . (int)$media['id'] . '"'
+            : '';
     ?>
     <a href="<?= $videoSrc ?>"
        class="lightbox-trigger video-thumb-wrap"
@@ -53,7 +57,7 @@ declare(strict_types=1);
        data-video-src="<?= $videoSrc ?>"
        data-media-id="<?= (int)$media['id'] ?>"
        aria-label="Play video">
-        <img src="<?= $videoThumb ?>" alt="" class="media-video-thumb" loading="lazy">
+        <img src="<?= $videoThumb ?>"<?= $videoThumbFallback ?> alt="" class="media-video-thumb" loading="lazy">
         <span class="video-play-icon" aria-hidden="true">&#9654;</span>
     </a>
     <?php if ($isCover): ?>

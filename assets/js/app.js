@@ -277,6 +277,10 @@ const postForm = document.getElementById('post-form');
 if (postForm) {
     postForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        // Wait for the browser-captured video thumbnail (if a video is chosen)
+        if (window.VideoThumb && typeof window.VideoThumb.prepareForm === 'function') {
+            await window.VideoThumb.prepareForm(postForm);
+        }
         const formData = new FormData(postForm);
         // Ensure CSRF token is present
         if (!formData.get('csrf_token')) {
@@ -1103,6 +1107,8 @@ if (avatarInput && cropContainer && cropCanvas) {
     if (!dropzone || !fileInput || !previewsEl || !uploadForm) return;
 
     let selectedFiles = [];
+    // Captured video thumbnail data URLs for selected video files, keyed by File
+    const thumbCache = new Map();
 
     // Click anywhere in dropzone to open file picker
     dropzone.addEventListener('click', (e) => {
@@ -1132,6 +1138,9 @@ if (avatarInput && cropContainer && cropCanvas) {
         files.forEach((file) => {
             if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) return;
             selectedFiles.push(file);
+            if (file.type.startsWith('video/') && window.VideoThumb && typeof window.VideoThumb.capture === 'function') {
+                thumbCache.set(file, window.VideoThumb.capture(file));
+            }
             renderPreview(file);
         });
         updateUploadButton();
@@ -1149,6 +1158,7 @@ if (avatarInput && cropContainer && cropCanvas) {
             e.stopPropagation();
             const idx = selectedFiles.indexOf(file);
             if (idx !== -1) selectedFiles.splice(idx, 1);
+            thumbCache.delete(file);
             item.remove();
             updateUploadButton();
         });
@@ -1272,9 +1282,23 @@ if (avatarInput && cropContainer && cropCanvas) {
     // On form submit, upload via XHR in batches to work around PHP's
     // max_file_uploads limit (default: 20). Each batch is sent sequentially
     // and the wall post is only created after the final batch completes.
-    uploadForm.addEventListener('submit', (e) => {
+    uploadForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (selectedFiles.length === 0) return;
+
+        // Wait for all browser-captured video thumbnails to finish
+        const resolvedThumbs = new Map();
+        if (window.VideoThumb && typeof window.VideoThumb.capture === 'function') {
+            const results = await Promise.all(selectedFiles.map((f) => {
+                if (!thumbCache.has(f)) {
+                    thumbCache.set(f, window.VideoThumb.capture(f));
+                }
+                return thumbCache.get(f) || Promise.resolve(null);
+            }));
+            selectedFiles.forEach((f, i) => {
+                if (results[i]) resolvedThumbs.set(f, results[i]);
+            });
+        }
 
         const BATCH_SIZE   = parseInt(uploadForm.dataset.batchSize || '20', 10);
         const BATCH_BYTES  = parseInt(uploadForm.dataset.batchBytes || '0', 10);
@@ -1369,6 +1393,12 @@ if (avatarInput && cropContainer && cropCanvas) {
             const formData = new FormData(uploadForm);
             // Tell the server to create the wall post only on the last batch
             formData.set('create_post', isLastBatch ? '1' : '0');
+            // Attach the browser-captured thumbnail for each video in this batch
+            // (index matches the media[] file order on the server)
+            batch.forEach((f, i) => {
+                const dataUrl = resolvedThumbs.get(f);
+                if (dataUrl) formData.append('video_thumb_' + i, dataUrl);
+            });
 
             const batchLabel = totalBatches > 1
                 ? ' (' + (batchIndex + 1) + '/' + totalBatches + ')'
