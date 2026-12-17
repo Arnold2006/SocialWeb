@@ -220,6 +220,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isOwn) {
                     try {
                         if (in_array($mimeType, ALLOWED_IMAGE_TYPES, true)) {
                             $res = process_image_upload($file, (int)$currentUser['id'], $aId, $isAiGenerated);
+                        } elseif (audio_upload_is_audio((string)$file['tmp_name'], (string)$fileName)) {
+                            $res = process_audio_upload($file, (int)$currentUser['id'], $aId);
                         } elseif (in_array($mimeType, ALLOWED_VIDEO_TYPES, true)) {
                             $res = process_video_upload($file, (int)$currentUser['id'], $aId, (string)($_POST['video_thumb_' . $i] ?? ''));
                         } else {
@@ -281,7 +283,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isOwn) {
             $aId     = sanitise_int($_POST['album_id'] ?? 0);
             $mediaId = sanitise_int($_POST['media_id'] ?? 0);
             $media   = db_row(
-                'SELECT * FROM media WHERE id = ? AND user_id = ? AND is_deleted = 0 AND type IN ("image", "video")',
+                'SELECT * FROM media WHERE id = ? AND user_id = ? AND is_deleted = 0 AND type IN ("image", "video", "audio")',
                 [$mediaId, (int)$currentUser['id']]
             );
             $album   = db_row(
@@ -696,8 +698,8 @@ include SITE_ROOT . '/includes/header.php';
         <div class="dropzone" id="gallery-dropzone">
             <div class="dropzone-inner">
                 <div class="dropzone-icon">📷</div>
-                <p>Drop images or videos here, or <span class="dropzone-link">click to browse</span></p>
-                <p class="muted">JPG, PNG, GIF, WebP · Max <?= (int)(MAX_UPLOAD_BYTES / 1024 / 1024) ?> MB · MP4, WebM · Max <?= (int)(MAX_VIDEO_BYTES / 1024 / 1024) ?> MB · Multiple files allowed</p>
+                <p>Drop images, videos or MP3s here, or <span class="dropzone-link">click to browse</span></p>
+                <p class="muted">JPG, PNG, GIF, WebP · Max <?= (int)(MAX_UPLOAD_BYTES / 1024 / 1024) ?> MB · MP4, WebM · Max <?= (int)(MAX_VIDEO_BYTES / 1024 / 1024) ?> MB · MP3 · Max <?= (int)(MAX_AUDIO_BYTES / 1024 / 1024) ?> MB · Multiple files allowed</p>
             </div>
             <div class="dropzone-previews" id="dropzone-previews"></div>
             <form method="POST" enctype="multipart/form-data" id="gallery-upload-form"
@@ -707,7 +709,7 @@ include SITE_ROOT . '/includes/header.php';
                 <input type="hidden" name="action" value="upload_media">
                 <input type="hidden" name="album_id" value="<?= $albumId ?>">
                 <input type="file" id="gallery-file-input" name="media[]"
-                       accept="image/*,video/mp4,video/webm" class="sr-only" multiple>
+                       accept="image/*,video/mp4,video/webm,audio/mpeg,.mp3" class="sr-only" multiple>
                 <label class="ai-generated-checkbox" id="ai-generated-label" style="display:none">
                     <input type="checkbox" name="is_ai_generated" value="1" id="ai-generated-input">
                     <span class="ai-badge-mini">AI</span> These images are AI generated

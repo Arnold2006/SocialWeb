@@ -488,7 +488,7 @@ function process_avatar_upload(array $file, int $userId, array $crop = []): arra
  * Coordinates are in the source image's pixel space. For video media the crop
  * is applied to the pre-generated video thumbnail.
  *
- * @param array $media  Row from the media table (type=image or type=video)
+ * @param array $media  Row from the media table (type=image, video or audio)
  * @param array $crop   [x, y, w, h] in source-image pixels
  * @return array{ok: bool, error: string, cover_path: string}
  */
@@ -496,8 +496,8 @@ function process_cover_crop(array $media, array $crop): array
 {
     image_prepare_limits();
 
-    // For videos, use the generated thumbnail as the cover source image
-    if (($media['type'] ?? '') === 'video') {
+    // For videos and audio, use the generated thumbnail as the cover source image
+    if (in_array($media['type'] ?? '', ['video', 'audio'], true)) {
         $srcPath = $media['thumbnail_path'] ?? '';
     } else {
         $srcPath = $media['storage_path'] ?? '';

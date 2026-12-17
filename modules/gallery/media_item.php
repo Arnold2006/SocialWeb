@@ -40,6 +40,25 @@ declare(strict_types=1);
     <?php if ($isCover): ?>
     <span class="cover-badge">★ Cover</span>
     <?php endif; ?>
+    <?php elseif ($media['type'] === 'audio'): ?>
+    <?php
+        $audioThumb = !empty($media['thumbnail_path'])
+            ? e(get_media_url($media, 'thumbnail'))
+            : e(SITE_URL . '/assets/images/placeholder.svg');
+        $audioSrc = e(get_media_url($media, 'original'));
+    ?>
+    <a href="<?= $audioSrc ?>"
+       class="lightbox-trigger video-thumb-wrap"
+       data-src="<?= $audioThumb ?>"
+       data-audio-src="<?= $audioSrc ?>"
+       data-media-id="<?= (int)$media['id'] ?>"
+       aria-label="Play audio">
+        <img src="<?= $audioThumb ?>" alt="" class="media-video-thumb" loading="lazy">
+        <span class="video-play-icon" aria-hidden="true">&#9835;</span>
+    </a>
+    <?php if ($isCover): ?>
+    <span class="cover-badge">★ Cover</span>
+    <?php endif; ?>
     <?php else: ?>
     <?php
         $videoThumb = !empty($media['thumbnail_path'])
@@ -74,7 +93,7 @@ declare(strict_types=1);
         <?php endif; ?>
     </div>
     <?php endif; ?>
-    <?php if ($media['type'] === 'video'): ?>
+    <?php if ($media['type'] === 'video' || $media['type'] === 'audio'): ?>
     <div class="media-item-top-actions">
         <a href="<?= e(get_media_url($media, 'original')) ?>"
            download

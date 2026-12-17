@@ -16,6 +16,7 @@
  *                                process_cover_crop(), image_create_from_upload(),
  *                                image_resize_and_save()
  *   media/video_processor.php – process_video_upload()
+ *   media/audio_processor.php – process_audio_upload()
  */
 
 declare(strict_types=1);
@@ -24,6 +25,8 @@ declare(strict_types=1);
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/pjpeg', 'image/png', 'image/gif', 'image/webp'];
 // Allowed video MIME types
 const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg'];
+// Allowed audio MIME types (MP3)
+const ALLOWED_AUDIO_TYPES = ['audio/mpeg', 'audio/mp3', 'audio/x-mpeg', 'audio/x-mp3', 'audio/mpeg3', 'audio/x-mpeg-3'];
 
 // ── Upload helpers ────────────────────────────────────────────────────────────
 
@@ -75,6 +78,7 @@ function media_find_duplicate(string $hash): ?array
 
 require_once __DIR__ . '/media/image_processor.php';
 require_once __DIR__ . '/media/video_processor.php';
+require_once __DIR__ . '/media/audio_processor.php';
 
 // ── URL helper ────────────────────────────────────────────────────────────────
 
@@ -273,13 +277,28 @@ function create_album_upload_post(
         $mediaIds
     );
 
-    $videoCount = $uploadCount - $imageCount;
+    $audioCount = (int) db_val(
+        "SELECT COUNT(*) FROM media
+         WHERE id IN ($placeholders) AND type = 'audio' AND is_deleted = 0",
+        $mediaIds
+    );
 
-    if ($imageCount > 0 && $videoCount > 0) {
+    $videoCount = max(0, $uploadCount - $imageCount - $audioCount);
+
+    if ($imageCount > 0 && ($videoCount > 0 || $audioCount > 0)) {
         $content = sprintf(
             '📷 Added %d file%s to album "%s"',
             $uploadCount,
             $uploadCount !== 1 ? 's' : '',
+            $albumTitle
+        );
+    } elseif ($videoCount > 0 && $audioCount > 0) {
+        $content = sprintf(
+            '🎬 Added %d video%s and %d audio file%s to album "%s"',
+            $videoCount,
+            $videoCount !== 1 ? 's' : '',
+            $audioCount,
+            $audioCount !== 1 ? 's' : '',
             $albumTitle
         );
     } elseif ($videoCount > 0) {
@@ -287,6 +306,13 @@ function create_album_upload_post(
             '🎬 Added %d video%s to album "%s"',
             $videoCount,
             $videoCount !== 1 ? 's' : '',
+            $albumTitle
+        );
+    } elseif ($audioCount > 0) {
+        $content = sprintf(
+            '🎵 Added %d audio file%s to album "%s"',
+            $audioCount,
+            $audioCount !== 1 ? 's' : '',
             $albumTitle
         );
     } else {
@@ -316,7 +342,7 @@ function create_album_upload_post(
     if (empty($previewIds)) {
         $previewRows = db_query(
             "SELECT id FROM media
-             WHERE id IN ($placeholders) AND type = 'video' AND is_deleted = 0
+             WHERE id IN ($placeholders) AND type IN ('video', 'audio') AND is_deleted = 0
              ORDER BY id ASC
              LIMIT 4",
             $mediaIds

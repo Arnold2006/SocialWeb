@@ -778,6 +778,31 @@ textarea { resize: vertical; min-height: 80px; }
     background: #000;
 }
 
+.post-audio {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    max-width: 480px;
+}
+
+.post-audio-cover {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: block;
+}
+
+.post-audio-player {
+    flex: 1;
+    min-width: 0;
+}
+
 .post-album-thumbs {
     display: flex;
     flex-wrap: wrap;
@@ -3107,6 +3132,29 @@ textarea { resize: vertical; min-height: 80px; }
     max-width: 62vw;
 }
 
+/* Lightbox audio (MP3) player */
+.lightbox-audio-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+}
+
+.lightbox-audio-cover {
+    width: 300px;
+    height: 300px;
+    max-width: 62vw;
+    max-height: 50vh;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background: #111;
+    display: block;
+}
+
+.lightbox-audio {
+    width: min(420px, 62vw);
+}
+
 /* ── Lightbox comment/like panel ───────────────────────────────── */
 .lightbox-panel {
     width: 300px;
@@ -5016,6 +5064,30 @@ body.chat-popup-page .chat-img-preview {
     width: 100%;
     max-height: 540px;
     display: block;
+}
+
+/* ── Audio (MP3) playback page ───────────────────────────────── */
+.audio-player-box {
+    background: #141c2e;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+}
+
+.audio-player-cover {
+    width: 220px;
+    height: 220px;
+    object-fit: cover;
+    border-radius: var(--radius);
+    background: #111;
+    display: block;
+}
+
+.audio-player {
+    width: 100%;
+    max-width: 560px;
 }
 
 .video-play-meta {

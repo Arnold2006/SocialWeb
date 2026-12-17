@@ -39,16 +39,19 @@ if (!empty($_FILES['media']['name'])) {
     $mimeType = $finfo->file($file['tmp_name']);
 
     $isImage = in_array($mimeType, ALLOWED_IMAGE_TYPES, true);
-    $isVideo = in_array($mimeType, ALLOWED_VIDEO_TYPES, true);
+    $isAudio = audio_upload_is_audio((string)($file['tmp_name'] ?? ''), (string)($file['name'] ?? ''));
+    $isVideo = !$isAudio && in_array($mimeType, ALLOWED_VIDEO_TYPES, true);
 
     $isAiGenerated = !empty($_POST['is_ai_generated']);
 
-    if ($isImage || $isVideo) {
+    if ($isImage || $isVideo || $isAudio) {
         // Get or create the appropriate wall album for this user.
-        // Images go to "Wall Images", videos go to "Wall Videos".
+        // Images go to "Wall Images", videos to "Wall Videos", MP3s to "Wall Music".
         // Use SELECT then INSERT; in the unlikely event of a concurrent duplicate
         // insert the oldest matching album is always used on subsequent requests.
-        $targetAlbumTitle = $isVideo ? WALL_VIDEOS_ALBUM : WALL_IMAGES_ALBUM;
+        $targetAlbumTitle = $isVideo
+            ? WALL_VIDEOS_ALBUM
+            : ($isAudio ? WALL_AUDIO_ALBUM : WALL_IMAGES_ALBUM);
         $wallAlbum = db_row(
             'SELECT id FROM albums WHERE user_id = ? AND title = ? AND is_deleted = 0 ORDER BY id ASC LIMIT 1',
             [(int)$user['id'], $targetAlbumTitle]
@@ -77,9 +80,13 @@ if (!empty($_FILES['media']['name'])) {
             );
         }
 
-        $result = $isImage
-            ? process_image_upload($file, (int)$user['id'], $wallAlbumId, $isAiGenerated)
-            : process_video_upload($file, (int)$user['id'], $wallAlbumId, (string)($_POST['video_thumbnail'] ?? ''));
+        if ($isImage) {
+            $result = process_image_upload($file, (int)$user['id'], $wallAlbumId, $isAiGenerated);
+        } elseif ($isAudio) {
+            $result = process_audio_upload($file, (int)$user['id'], $wallAlbumId);
+        } else {
+            $result = process_video_upload($file, (int)$user['id'], $wallAlbumId, (string)($_POST['video_thumbnail'] ?? ''));
+        }
 
         if ($result['ok']) {
             $mediaId = $result['media_id'];

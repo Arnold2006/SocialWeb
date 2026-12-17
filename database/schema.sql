@@ -243,7 +243,7 @@ CREATE TABLE IF NOT EXISTS `media` (
   `id`               INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `user_id`          INT UNSIGNED NOT NULL,
   `album_id`         INT UNSIGNED DEFAULT NULL,
-  `type`             ENUM('image','video') NOT NULL,
+  `type`             ENUM('image','video','audio') NOT NULL,
   `file_hash`        VARCHAR(64)  NOT NULL,            -- SHA256 hash for deduplication
   `storage_path`     VARCHAR(500) NOT NULL,            -- path to original
   `large_path`       VARCHAR(500) DEFAULT NULL,

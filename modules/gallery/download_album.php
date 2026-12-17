@@ -116,7 +116,7 @@ foreach ($mediaRows as $row) {
     }
 
     $ext    = pathinfo($abs, PATHINFO_EXTENSION);
-    $folder = $row['type'] === 'video' ? 'videos' : 'images';
+    $folder = $row['type'] === 'video' ? 'videos' : ($row['type'] === 'audio' ? 'audio' : 'images');
 
     // Prefer the original filename the user uploaded; fall back to the hash-based basename
     $label = !empty($row['original_name'])
@@ -162,8 +162,9 @@ $readme .= 'Album: ' . $albumTitle . PHP_EOL;
 $readme .= 'Owner: ' . $ownerUsername . PHP_EOL;
 $readme .= 'Exported: ' . gmdate('Y-m-d H:i:s') . ' UTC' . PHP_EOL . PHP_EOL;
 $readme .= 'Contents:' . PHP_EOL;
-$readme .= '  images/  — photos (original resolution, EXIF stripped)' . PHP_EOL;
-$readme .= '  videos/  — videos' . PHP_EOL;
+    $readme .= '  images/  — photos (original resolution, EXIF stripped)' . PHP_EOL;
+    $readme .= '  videos/  — videos' . PHP_EOL;
+    $readme .= '  audio/   — music (MP3, tags stripped)' . PHP_EOL;
 $zip->addFromString('README.txt', $readme);
 
 $zip->close();

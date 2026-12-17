@@ -15,6 +15,7 @@ declare(strict_types=1);
 /** Album titles used for wall media uploaded by a user. */
 const WALL_IMAGES_ALBUM = 'Wall Images';
 const WALL_VIDEOS_ALBUM = 'Wall Videos';
+const WALL_AUDIO_ALBUM  = 'Wall Music';
 
 /**
  * Return current logged-in user row or null.
@@ -205,6 +206,7 @@ function register_user(string $username, string $full_name, string $email, strin
     // Create default gallery structure for the new user:
     //   "Main" category  →  WALL_IMAGES_ALBUM album
     //                    →  WALL_VIDEOS_ALBUM album
+    //                    →  WALL_AUDIO_ALBUM album
     // Wrapped in try/catch so a gallery setup failure never prevents registration.
     try {
         $mainCatId = (int) db_insert(
@@ -225,6 +227,13 @@ function register_user(string $username, string $full_name, string $email, strin
             );
             if ($vidRows === 0) {
                 error_log("register_user: failed to create '" . WALL_VIDEOS_ALBUM . "' album for user {$userId}");
+            }
+            $audRows = db_exec(
+                'INSERT INTO albums (user_id, category_id, title) VALUES (?, ?, ?)',
+                [(int) $userId, $mainCatId, WALL_AUDIO_ALBUM]
+            );
+            if ($audRows === 0) {
+                error_log("register_user: failed to create '" . WALL_AUDIO_ALBUM . "' album for user {$userId}");
             }
         } else {
             error_log("register_user: failed to create 'Main' album category for user {$userId}");

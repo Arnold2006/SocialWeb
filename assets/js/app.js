@@ -881,19 +881,24 @@ const imagePreview   = document.getElementById('image-preview');
  */
 function showPostImagePreview(file) {
     if (!imagePreview) return;
-    if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+    if (!file.type.startsWith('image/') && !file.type.startsWith('video/') && !file.type.startsWith('audio/')) {
         imagePreview.innerHTML = '';
+        return;
+    }
+    if (file.type.startsWith('audio/')) {
+        imagePreview.innerHTML =
+            `<span>🎵 ${escapeHtml(file.name)}</span>`;
+        return;
+    }
+    if (!file.type.startsWith('image/')) {
+        imagePreview.innerHTML =
+            `<span>🎥 ${escapeHtml(file.name)}</span>`;
         return;
     }
     const reader = new FileReader();
     reader.onload = (ev) => {
-        if (file.type.startsWith('image/')) {
-            imagePreview.innerHTML =
-                `<img src="${escapeHtml(ev.target.result)}" alt="Preview">`;
-        } else {
-            imagePreview.innerHTML =
-                `<span>🎥 ${escapeHtml(file.name)}</span>`;
-        }
+        imagePreview.innerHTML =
+            `<img src="${escapeHtml(ev.target.result)}" alt="Preview">`;
     };
     reader.readAsDataURL(file);
 }
@@ -955,10 +960,10 @@ if (postComposer && postImageInput) {
         if (!files || files.length === 0) return;
 
         const file = files[0];
-        if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+        if (!file.type.startsWith('image/') && !file.type.startsWith('video/') && !file.type.startsWith('audio/')) {
             if (imagePreview) {
                 imagePreview.innerHTML =
-                    `<span class="drag-drop-error">⚠️ Only image and video files are supported.</span>`;
+                    `<span class="drag-drop-error">⚠️ Only image, video, and audio files are supported.</span>`;
             }
             return;
         }
@@ -1136,7 +1141,7 @@ if (avatarInput && cropContainer && cropCanvas) {
 
     function addFiles(files) {
         files.forEach((file) => {
-            if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) return;
+            if (!file.type.startsWith('image/') && !file.type.startsWith('video/') && !file.type.startsWith('audio/')) return;
             selectedFiles.push(file);
             if (file.type.startsWith('video/') && window.VideoThumb && typeof window.VideoThumb.capture === 'function') {
                 thumbCache.set(file, window.VideoThumb.capture(file));
@@ -1177,7 +1182,7 @@ if (avatarInput && cropContainer && cropCanvas) {
         } else {
             const icon       = document.createElement('div');
             icon.className   = 'dropzone-video-icon';
-            icon.textContent = '🎥';
+            icon.textContent = file.type.startsWith('audio/') ? '🎵' : '🎥';
             item.appendChild(icon);
         }
 

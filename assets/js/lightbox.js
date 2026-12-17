@@ -26,6 +26,9 @@
     let inner      = null;
     let imgEl      = null;
     let videoEl    = null;
+    let audioEl    = null;
+    let audioBox   = null;
+    let audioCover = null;
     let panel      = null;
     let likeBtn    = null;
     let likeCountEl  = null;
@@ -73,8 +76,26 @@
         videoEl.style.display = 'none';
         videoEl.addEventListener('click', (e) => e.stopPropagation());
 
+        audioBox = document.createElement('div');
+        audioBox.className = 'lightbox-audio-box';
+        audioBox.style.display = 'none';
+
+        audioCover = document.createElement('img');
+        audioCover.className = 'lightbox-audio-cover';
+        audioCover.alt = '';
+
+        audioEl = document.createElement('audio');
+        audioEl.className = 'lightbox-audio';
+        audioEl.controls = true;
+        audioEl.preload = 'metadata';
+        audioEl.addEventListener('click', (e) => e.stopPropagation());
+
+        audioBox.appendChild(audioCover);
+        audioBox.appendChild(audioEl);
+
         imageWrap.appendChild(imgEl);
         imageWrap.appendChild(videoEl);
+        imageWrap.appendChild(audioBox);
 
         // Comment / like panel (hidden until a media-id trigger is opened)
         panel = document.createElement('div');
@@ -259,6 +280,7 @@
     function closeLightbox() {
         if (!overlay) return;
         stopVideo();
+        stopAudio();
         if (autoOpened) {
             // The page was reached via a notification link that auto-opened the
             // lightbox. Navigate back so the user returns to where they were
@@ -276,6 +298,7 @@
 
     function navigate(direction) {
         stopVideo();
+        stopAudio();
         currentIdx = (currentIdx + direction + triggers.length) % triggers.length;
         showMedia(currentIdx);
     }
@@ -287,15 +310,37 @@
         }
     }
 
+    /** Pause the lightbox audio element */
+    function stopAudio() {
+        if (audioEl && !audioEl.paused) {
+            audioEl.pause();
+        }
+    }
+
     function showMedia(index) {
         const trigger = triggers[index];
         if (!trigger) return;
 
         const mediaId  = trigger.dataset.mediaId || '';
         const videoSrc = trigger.dataset.videoSrc || '';
+        const audioSrc = trigger.dataset.audioSrc || '';
 
-        if (videoSrc) {
+        if (audioSrc) {
+            // — Audio mode —
+            stopVideo();
+            imgEl.style.display   = 'none';
+            videoEl.style.display = 'none';
+            audioBox.style.display = '';
+            audioCover.src = trigger.dataset.src || '';
+            if (audioEl.dataset.loadedSrc !== audioSrc) {
+                audioEl.dataset.loadedSrc = audioSrc;
+                audioEl.src = audioSrc;
+                audioEl.load();
+            }
+        } else if (videoSrc) {
             // — Video mode —
+            stopAudio();
+            audioBox.style.display = 'none';
             imgEl.style.display  = 'none';
             videoEl.style.display = '';
 
@@ -307,6 +352,8 @@
             }
         } else {
             // — Image mode —
+            stopAudio();
+            audioBox.style.display = 'none';
             const src = trigger.dataset.src || trigger.href || '';
             videoEl.style.display = 'none';
             imgEl.style.display   = '';
@@ -899,9 +946,12 @@
      */
     window.lightboxOpenUrl = function (url) {
         if (!overlay) buildOverlay();
+        stopVideo();
+        stopAudio();
         overlay.classList.remove('has-panel');
         panel.style.display  = 'none';
         videoEl.style.display = 'none';
+        audioBox.style.display = 'none';
         imgEl.style.display   = '';
         imgEl.style.opacity   = '0';
         imgEl.src             = url;

@@ -287,14 +287,15 @@ include SITE_ROOT . '/includes/header.php';
                          alt="" loading="lazy" class="media-admin-thumb">
                 </a>
                 <?php else: ?>
+                <?php $isAudioMedia = (($media['type'] ?? '') === 'audio'); ?>
                 <a href="<?= e(get_media_url($media, 'original')) ?>"
                    class="lightbox-trigger media-admin-thumb-link"
-                   data-video-src="<?= e(get_media_url($media, 'original')) ?>">
+                   <?php if ($isAudioMedia): ?>data-audio-src="<?= e(get_media_url($media, 'original')) ?>" data-src="<?= e(get_media_url($media, 'thumbnail')) ?>"<?php else: ?>data-video-src="<?= e(get_media_url($media, 'original')) ?>"<?php endif; ?>>
                     <?php if (!empty($media['thumbnail_path'])): ?>
                     <img src="<?= e(get_media_url($media, 'thumbnail')) ?>"
                          alt="" loading="lazy" class="media-admin-thumb">
                     <?php else: ?>
-                    <div class="media-admin-video-icon">🎥</div>
+                    <div class="media-admin-video-icon"><?= $isAudioMedia ? '🎵' : '🎥' ?></div>
                     <?php endif; ?>
                 </a>
                 <?php endif; ?>

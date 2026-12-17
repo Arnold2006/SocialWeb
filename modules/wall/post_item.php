@@ -133,7 +133,22 @@ $moreComments = (int)$post['comment_count'] > 3;
         <?php if (!empty($albumPreviewMedia)): ?>
         <div class="post-album-thumbs">
         <?php foreach ($albumPreviewMedia as $previewItem): ?>
-            <?php if ($previewItem['type'] === 'video'): ?>
+            <?php if ($previewItem['type'] === 'audio'): ?>
+            <a href="<?= e(SITE_URL . '/pages/video_play.php?id=' . (int)$previewItem['id']) ?>"
+               class="video-thumb-wrap">
+                <?php
+                $aThumbUrl = !empty($previewItem['thumbnail_path'])
+                    ? e(get_media_url($previewItem, 'thumbnail'))
+                    : e(SITE_URL . '/assets/images/placeholder.svg');
+                ?>
+                <img src="<?= $aThumbUrl ?>"
+                     alt="Audio"
+                     class="album-thumb"
+                     width="70" height="70"
+                     loading="lazy">
+                <span class="video-play-icon" aria-hidden="true">&#9835;</span>
+            </a>
+            <?php elseif ($previewItem['type'] === 'video'): ?>
             <a href="<?= e(SITE_URL . '/pages/video_play.php?id=' . (int)$previewItem['id']) ?>"
                class="video-thumb-wrap">
                 <?php
@@ -201,6 +216,14 @@ $moreComments = (int)$post['comment_count'] > 3;
         <video controls class="post-video" preload="metadata">
             <source src="<?= e(get_media_url($postMedia, 'original')) ?>" type="video/mp4">
         </video>
+        <?php elseif ($postMedia['type'] === 'audio'): ?>
+        <div class="post-audio">
+            <img src="<?= e(!empty($postMedia['thumbnail_path']) ? get_media_url($postMedia, 'thumbnail') : SITE_URL . '/assets/images/placeholder.svg') ?>"
+                 alt="" class="post-audio-cover" loading="lazy">
+            <audio controls class="post-audio-player" preload="metadata">
+                <source src="<?= e(get_media_url($postMedia, 'original')) ?>" type="<?= e($postMedia['mime_type'] ?? 'audio/mpeg') ?>">
+            </audio>
+        </div>
         <?php endif; ?>
     </div>
     <?php endif; ?>

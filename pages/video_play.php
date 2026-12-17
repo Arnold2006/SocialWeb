@@ -7,10 +7,10 @@
  * See the LICENSE file for details.
  */
 /**
- * video_play.php — Video playback page
+ * video_play.php — Video and audio (MP3) playback page
  *
- * Streams/plays a single video, shows its description, and allows
- * the owner to edit description or delete the video.
+ * Streams/plays a single video or audio file, shows its description, and
+ * allows the owner to edit the description or delete it.
  */
 
 declare(strict_types=1);
@@ -22,7 +22,7 @@ $currentUser = current_user();
 $mediaId     = sanitise_int($_GET['id'] ?? 0);
 
 if (!$mediaId) {
-    flash_set('error', 'Video not found.');
+    flash_set('error', 'Media not found.');
     redirect(SITE_URL . '/pages/video.php');
 }
 
@@ -30,16 +30,17 @@ $video = db_row(
     "SELECT m.*, u.id AS owner_id, u.username, u.avatar_path
      FROM media m
      JOIN users u ON u.id = m.user_id
-     WHERE m.id = ? AND m.type = 'video' AND m.is_deleted = 0 AND u.is_banned = 0",
+     WHERE m.id = ? AND m.type IN ('video', 'audio') AND m.is_deleted = 0 AND u.is_banned = 0",
     [$mediaId]
 );
 
 if (!$video) {
-    flash_set('error', 'Video not found.');
+    flash_set('error', 'Media not found.');
     redirect(SITE_URL . '/pages/video.php');
 }
 
-$isOwn = ((int) $currentUser['id'] === (int) $video['owner_id']);
+$isOwn   = ((int) $currentUser['id'] === (int) $video['owner_id']);
+$isAudio = (($video['type'] ?? '') === 'audio');
 
 // Privacy gate — view_videos
 if (!$isOwn && !is_admin() && !PrivacyService::canView((int) $currentUser['id'], (int) $video['owner_id'], 'view_videos')) {
@@ -88,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'delete_video' && $isOwn) {
         db_exec('UPDATE media SET is_deleted = 1 WHERE id = ?', [$mediaId]);
         media_delete_files($video);
-        flash_set('success', 'Video deleted.');
+        flash_set('success', $isAudio ? 'Audio deleted.' : 'Video deleted.');
         redirect(SITE_URL . '/pages/video.php');
     }
 }
@@ -100,7 +101,7 @@ $thumbUrl  = !empty($video['thumbnail_path'])
     ? get_media_url($video, 'thumbnail')
     : SITE_URL . '/assets/images/placeholder.svg';
 
-$pageTitle = 'Video';
+$pageTitle = $isAudio ? 'Music' : 'Video';
 $pageScript = ASSETS_URL . '/js/video.js';
 
 include SITE_ROOT . '/includes/header.php';
@@ -122,7 +123,15 @@ include SITE_ROOT . '/includes/header.php';
         <a href="<?= e(SITE_URL . '/pages/video.php') ?>" class="btn btn-secondary btn-sm">&#8592; Go Back</a>
     </div>
 
-    <!-- ── Video player ──────────────────────────────────────────── -->
+    <!-- ── Video / audio player ──────────────────────────────────── -->
+    <?php if ($isAudio): ?>
+    <div class="video-player-box audio-player-box">
+        <img src="<?= e($thumbUrl) ?>" alt="" class="audio-player-cover">
+        <audio controls preload="metadata" class="audio-player" src="<?= e($videoUrl) ?>">
+            Your browser does not support the audio element.
+        </audio>
+    </div>
+    <?php else: ?>
     <div class="video-player-box">
         <video controls preload="metadata"
                <?php if (!empty($video['thumbnail_path'])): ?>poster="<?= e($thumbUrl) ?>"<?php endif; ?>
@@ -131,6 +140,7 @@ include SITE_ROOT . '/includes/header.php';
             Your browser does not support the video element.
         </video>
     </div>
+    <?php endif; ?>
 
     <!-- ── Description & meta ────────────────────────────────────── -->
     <div class="video-play-meta">
@@ -156,7 +166,7 @@ include SITE_ROOT . '/includes/header.php';
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="delete_video">
                 <button type="submit" class="btn btn-danger btn-sm"
-                        data-confirm="Delete this video permanently?">Delete</button>
+                        data-confirm="Delete this permanently?">Delete</button>
             </form>
         </div>
 
@@ -193,7 +203,7 @@ include SITE_ROOT . '/includes/header.php';
                     class="btn-like-media<?= $userLiked ? ' liked' : '' ?>"
                     id="video-like-btn"
                     data-media-id="<?= $mediaId ?>"
-                    aria-label="Like video"
+                    aria-label="Like"
                     aria-pressed="<?= $userLiked ? 'true' : 'false' ?>">
                 &#9829; <span id="video-like-count"><?= $likeCount ?></span>
             </button>

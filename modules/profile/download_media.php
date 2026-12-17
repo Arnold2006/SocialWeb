@@ -11,7 +11,8 @@
  *
  * Includes:
  *  - All original uploaded images  (images/)
- *  - All original uploaded videos  (videos/)
+  *  - All original uploaded videos  (videos/)
+ *  - All original uploaded audio   (audio/)
  *  - Avatar image                  (avatar/)
  *  - Chat message images           (chat_images/)
  *
@@ -67,7 +68,7 @@ $resolvePath = function (string $path) use ($uploadsReal): ?string {
 /** @var array<array{abs: string, name: string}> $entries */
 $entries = [];
 
-// 1. Uploaded images & videos
+// 1. Uploaded images, videos & audio
 $mediaRows = db_query(
     'SELECT storage_path, original_name, type, id FROM media
      WHERE user_id = ? AND is_deleted = 0 ORDER BY id ASC',
@@ -80,7 +81,7 @@ foreach ($mediaRows as $row) {
         continue;
     }
 
-    $folder = $row['type'] === 'video' ? 'videos' : 'images';
+    $folder = $row['type'] === 'video' ? 'videos' : ($row['type'] === 'audio' ? 'audio' : 'images');
     $ext    = pathinfo($abs, PATHINFO_EXTENSION);
 
     // Prefer the original filename the user uploaded; fall back to the hashed basename
@@ -153,7 +154,8 @@ $readme .= 'User: ' . $user['username'] . PHP_EOL;
 $readme .= 'Exported: ' . gmdate('Y-m-d H:i:s') . ' UTC' . PHP_EOL . PHP_EOL;
 $readme .= 'Contents:' . PHP_EOL;
 $readme .= '  images/        — uploaded photos (original resolution, EXIF stripped)' . PHP_EOL;
-$readme .= '  videos/        — uploaded videos' . PHP_EOL;
+  $readme .= '  videos/        — uploaded videos' . PHP_EOL;
+  $readme .= '  audio/         — uploaded music (MP3, tags stripped)' . PHP_EOL;
 $readme .= '  avatar/        — profile avatar' . PHP_EOL;
 $readme .= '  chat_images/   — images sent in chat' . PHP_EOL;
 $zip->addFromString('README.txt', $readme);

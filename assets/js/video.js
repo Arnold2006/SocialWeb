@@ -31,7 +31,7 @@
     if (uploadBtn && uploadPanel) {
         uploadBtn.addEventListener('click', function () {
             var hidden = uploadPanel.classList.toggle('hidden');
-            uploadBtn.textContent = hidden ? '\u25b2 Upload Video' : '\u25bc Upload Video';
+            uploadBtn.textContent = hidden ? '\u25b2 Upload Video / MP3' : '\u25bc Upload Video / MP3';
         });
 
         var form    = document.getElementById('video-upload-form');

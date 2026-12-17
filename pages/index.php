@@ -51,7 +51,7 @@ include SITE_ROOT . '/includes/header.php';
                         📷 Add Photo
                     </label>
                     <input type="file" id="post-image" name="media"
-                           accept="image/*,video/mp4,video/webm" class="sr-only">
+                           accept="image/*,video/mp4,video/webm,audio/mpeg,.mp3" class="sr-only">
                     <!-- Frame captured in the browser from the selected video -->
                     <input type="hidden" id="post-thumb-data" name="video_thumbnail" value="">
                     <div id="image-preview" class="image-preview"></div>

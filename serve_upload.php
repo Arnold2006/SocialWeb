@@ -80,6 +80,9 @@ $allowedMimeTypes = [
     'video/webm',
     'video/ogg',
     'video/x-matroska',
+    'audio/mpeg',
+    'audio/mp3',
+    'audio/x-mpeg',
     // Custom fonts uploaded for the site-name overlay
     'font/woff2',
     'font/woff',

@@ -9,8 +9,9 @@
 /**
  * video.php — Community video hub
  *
- * Allows members to upload videos (stored in their "Videos" album,
- * created automatically if absent) and browse a grid of all community videos.
+ * Allows members to upload videos and MP3 audio (stored in their "Videos" or
+ * "Music" album, created automatically if absent) and browse a grid of all
+ * community videos and audio.
  */
 
 declare(strict_types=1);
@@ -25,20 +26,20 @@ $pageScript  = ASSETS_URL . '/js/video.js';
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 /**
- * Return (or lazily create) the "Videos" album for a user.
+ * Return (or lazily create) a named album (e.g. "Videos" or "Music") for a user.
  */
-function get_or_create_videos_album(int $userId): int
+function get_or_create_media_album(int $userId, string $title): int
 {
     $album = db_row(
-        'SELECT id FROM albums WHERE user_id = ? AND title = "Videos" AND is_deleted = 0 LIMIT 1',
-        [$userId]
+        'SELECT id FROM albums WHERE user_id = ? AND title = ? AND is_deleted = 0 LIMIT 1',
+        [$userId, $title]
     );
     if ($album) {
         return (int) $album['id'];
     }
     return (int) db_insert(
-        'INSERT INTO albums (user_id, title) VALUES (?, "Videos")',
-        [$userId]
+        'INSERT INTO albums (user_id, title) VALUES (?, ?)',
+        [$userId, $title]
     );
 }
 
@@ -50,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // calling csrf_verify() so the user sees a clear "file too large" message
     // instead of a misleading CSRF error.
     if (empty($_POST) && isset($_SERVER['CONTENT_LENGTH']) && (int) $_SERVER['CONTENT_LENGTH'] > 0) {
-        flash_set('error', 'Upload too large. The video exceeds the server\'s maximum upload size.');
+        flash_set('error', 'Upload too large. The file exceeds the server\'s maximum upload size.');
         redirect(SITE_URL . '/pages/video.php');
     }
 
@@ -59,17 +60,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'upload_video') {
         $description = sanitise_string($_POST['description'] ?? '', 500);
-        $albumId     = get_or_create_videos_album((int) $currentUser['id']);
 
         if (empty($_FILES['video']) || $_FILES['video']['error'] === UPLOAD_ERR_NO_FILE) {
-            flash_set('error', 'No video file selected.');
+            flash_set('error', 'No video or MP3 file selected.');
         } else {
-            $res = process_video_upload(
-                $_FILES['video'],
-                (int) $currentUser['id'],
-                $albumId,
-                (string)($_POST['video_thumbnail'] ?? '')
-            );
+            $file    = $_FILES['video'];
+            $isAudio = ($file['error'] === UPLOAD_ERR_OK)
+                && audio_upload_is_audio((string) ($file['tmp_name'] ?? ''), (string) ($file['name'] ?? ''));
+            $albumId = get_or_create_media_album((int) $currentUser['id'], $isAudio ? 'Music' : 'Videos');
+            if ($isAudio) {
+                $res = process_audio_upload($file, (int) $currentUser['id'], $albumId);
+            } else {
+                $res = process_video_upload(
+                    $file,
+                    (int) $currentUser['id'],
+                    $albumId,
+                    (string)($_POST['video_thumbnail'] ?? '')
+                );
+            }
             if ($res['ok']) {
                 if ($description !== '' && $res['media_id'] > 0) {
                     db_exec(
@@ -91,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         [$res['media_id']]
                     );
                 }
-                flash_set('success', 'Video uploaded successfully.');
+                flash_set('success', $isAudio ? 'Audio uploaded successfully.' : 'Video uploaded successfully.');
             } else {
                 flash_set('error', $res['error']);
             }
@@ -120,7 +128,7 @@ if (!empty($_videoHiddenIds)) {
 $total  = (int) db_val(
     "SELECT COUNT(*) FROM media m
      JOIN users u ON u.id = m.user_id
-     WHERE m.type = 'video' AND m.is_deleted = 0 AND u.is_banned = 0 {$_videoExcludeSql}",
+     WHERE m.type IN ('video', 'audio') AND m.is_deleted = 0 AND u.is_banned = 0 {$_videoExcludeSql}",
     $_videoExcludeParams
 );
 $pages  = max(1, (int) ceil($total / $perPage));
@@ -134,7 +142,7 @@ $videos = db_query(
             (SELECT COUNT(*) FROM comments WHERE media_id = m.id AND is_deleted = 0) AS comment_count
      FROM media m
      JOIN users u ON u.id = m.user_id
-     WHERE m.type = 'video' AND m.is_deleted = 0 AND u.is_banned = 0 {$_videoExcludeSql}
+     WHERE m.type IN ('video', 'audio') AND m.is_deleted = 0 AND u.is_banned = 0 {$_videoExcludeSql}
      ORDER BY m.created_at DESC
      LIMIT {$limitSql} OFFSET {$offsetSql}",
     $_videoExcludeParams
@@ -154,24 +162,24 @@ include SITE_ROOT . '/includes/header.php';
     <main class="col-right">
 
 <div class="page-header video-page-header">
-    <h1>Videos</h1>
+    <h1>Videos &amp; Music</h1>
     <button type="button" class="btn btn-primary" id="video-upload-toggle">
-        &#9650; Upload Video
+        &#9650; Upload Video / MP3
     </button>
 </div>
 
 <!-- ── Upload panel ───────────────────────────────────────────── -->
 <div id="video-upload-panel" class="video-upload-panel hidden">
-    <h2>Upload a Video</h2>
+    <h2>Upload a Video or MP3</h2>
     <form method="POST" enctype="multipart/form-data" id="video-upload-form">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="upload_video">
         <div class="form-group">
-            <label for="video-file">Video file
-                <span class="muted">(MP4 / WebM / OGG · max <?= (int)(MAX_VIDEO_BYTES / 1024 / 1024) ?> MB)</span>
+            <label for="video-file">Video or MP3 file
+                <span class="muted">(MP4 / WebM / OGG · max <?= (int)(MAX_VIDEO_BYTES / 1024 / 1024) ?> MB · MP3 · max <?= (int)(MAX_AUDIO_BYTES / 1024 / 1024) ?> MB)</span>
             </label>
             <input type="file" id="video-file" name="video"
-                   accept="video/mp4,video/webm,video/ogg" required>
+                   accept="video/mp4,video/webm,video/ogg,audio/mpeg,.mp3" required>
             <!-- Frame captured in the browser from the selected video -->
             <input type="hidden" id="video-thumb-data" name="video_thumbnail" value="">
         </div>
@@ -180,7 +188,7 @@ include SITE_ROOT . '/includes/header.php';
                 <span class="muted">(optional)</span>
             </label>
             <input type="text" id="video-desc" name="description"
-                   maxlength="500" placeholder="Say something about your video…"
+                   maxlength="500" placeholder="Say something about your video or music…"
                    class="form-control">
         </div>
         <button type="submit" class="btn btn-primary" id="video-upload-btn">Upload</button>
@@ -190,15 +198,16 @@ include SITE_ROOT . '/includes/header.php';
 
 <!-- ── Video grid ─────────────────────────────────────────────── -->
 <?php if (empty($videos)): ?>
-<p class="empty-state">No videos have been uploaded yet. Be the first!</p>
+<p class="empty-state">No videos or audio have been uploaded yet. Be the first!</p>
 <?php else: ?>
 <div class="video-grid">
     <?php foreach ($videos as $v): ?>
     <?php
+        $isAudio       = (($v['type'] ?? '') === 'audio');
         $thumbUrl      = !empty($v['thumbnail_path'])
             ? e(get_media_url($v, 'thumbnail'))
             : e(SITE_URL . '/assets/images/placeholder.svg');
-        $thumbFallback = empty($v['thumbnail_path'])
+        $thumbFallback = (!$isAudio && empty($v['thumbnail_path']))
             ? ' data-video-thumb-src="' . e(get_media_url($v, 'original')) . '"'
               . ' data-video-media-id="' . (int)$v['id'] . '"'
             : '';
@@ -214,7 +223,7 @@ include SITE_ROOT . '/includes/header.php';
     <div class="video-card">
         <a href="<?= $playUrl ?>" class="video-card-thumb">
             <img src="<?= $thumbUrl ?>"<?= $thumbFallback ?> alt="" loading="lazy">
-            <span class="video-play-icon" aria-hidden="true">&#9654;</span>
+            <span class="video-play-icon" aria-hidden="true"><?= $isAudio ? '&#9835;' : '&#9654;' ?></span>
             <?php if ($durationStr): ?>
             <span class="video-duration"><?= e($durationStr) ?></span>
             <?php endif; ?>
@@ -230,7 +239,12 @@ include SITE_ROOT . '/includes/header.php';
             <?php endif; ?>
         </a>
         <div class="video-card-info">
-            <?php $vDesc = $v['description'] ?? ''; ?>
+            <?php
+            $vDesc = $v['description'] ?? '';
+            if ($vDesc === '' && $isAudio && !empty($v['original_name'])) {
+                $vDesc = pathinfo((string)$v['original_name'], PATHINFO_FILENAME);
+            }
+            ?>
             <p class="video-card-desc"><?= e(mb_substr($vDesc, 0, 120)) ?><?= mb_strlen($vDesc) > 120 ? '…' : '' ?></p>
             <div class="video-card-meta">
                 <a href="<?= e(SITE_URL . '/pages/gallery.php?user_id=' . (int)$v['user_id']) ?>"

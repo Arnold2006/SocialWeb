@@ -50,6 +50,8 @@ if (!defined('IMAGE_MEMORY_LIMIT')) define('IMAGE_MEMORY_LIMIT', '512M');       
 if (!defined('IMAGE_TIME_LIMIT'))   define('IMAGE_TIME_LIMIT',   120);              // max_execution_time for image processing (seconds)
 if (!defined('MAX_VIDEO_BYTES'))    define('MAX_VIDEO_BYTES',    250 * 1024 * 1024);  // 250 MB videos
 if (!defined('MAX_VIDEO_DURATION')) define('MAX_VIDEO_DURATION', 5400);               // 1:30:00 (5400 seconds)
+if (!defined('MAX_AUDIO_BYTES'))    define('MAX_AUDIO_BYTES',    50 * 1024 * 1024);   // 50 MB audio (MP3)
+if (!defined('MAX_AUDIO_DURATION')) define('MAX_AUDIO_DURATION', 5400);               // 1:30:00 (5400 seconds)
 if (!defined('MAX_UPLOAD_FILES'))   define('MAX_UPLOAD_FILES',   20);                // files per request (PHP max_file_uploads)
 if (!defined('AVATAR_SIZE_LARGE'))  define('AVATAR_SIZE_LARGE',  256);
 if (!defined('AVATAR_SIZE_MEDIUM')) define('AVATAR_SIZE_MEDIUM', 128);
